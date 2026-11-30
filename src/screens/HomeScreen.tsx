@@ -12,6 +12,7 @@ import Animated, {
   useSharedValue,
   useAnimatedScrollHandler,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { CollapsingGlassHeader } from '../components/glass/CollapsingGlassHeader';
 import { GlassCard } from '../components/glass/GlassCard';
@@ -38,6 +39,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 }) => {
   const { colors, typography, shadows } = useTheme();
   const { entries } = useVault();
+  const insets = useSafeAreaInsets();
+  const topInset = Math.max(insets.top, Platform.OS === 'ios' ? 44 : 24);
 
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<EntryCategory>('all');
@@ -90,10 +93,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   return (
     <View style={styles.container}>
-      {/* Collapsing Glass Header */}
+      {/* Top Fixed Nav Bar */}
       <CollapsingGlassHeader
         title="Passwords"
-        subtitle={`${entries.length} secure credentials`}
         scrollY={scrollY}
         rightAction={
           <Pressable
@@ -111,10 +113,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <AnimatedScrollView
         onScroll={scrollHandler}
         scrollEventThrottle={16}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingTop: topInset + 54 }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        {/* Large Title Area (In Natural Scroll Flow - Zero Overlap) */}
+        <View style={styles.largeTitleArea}>
+          <Text style={[typography.largeTitle, { color: colors.textPrimary }]}>Passwords</Text>
+          <Text style={[typography.footnote, { color: colors.textSecondary, marginTop: 4 }]}>
+            {entries.length} secure credentials
+          </Text>
+        </View>
+
         {/* Glass Search Bar */}
         <View style={styles.searchSection}>
           <GlassInput
@@ -173,7 +183,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           />
         </ScrollView>
 
-        {/* Favorites Section (Horizontal Mini Cards) */}
+        {/* Favorites Section */}
         {favorites.length > 0 && selectedCategory === 'all' && searchQuery.trim() === '' && (
           <View style={styles.favoritesSection}>
             <View style={styles.sectionHeaderRow}>
@@ -204,7 +214,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </View>
         )}
 
-        {/* Grouped Vault Entries (Single blurred container for 60fps performance) */}
+        {/* Grouped Vault Entries */}
         <View style={styles.entriesSection}>
           <View style={styles.sectionHeaderRow}>
             <Text style={[typography.headline, styles.sectionTitle, { color: colors.textPrimary }]}>
@@ -227,7 +237,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               ))}
             </GlassCard>
           ) : (
-            /* Empty State */
             <GlassCard style={styles.emptyCard} radius={24}>
               <Text style={[typography.title3, { color: colors.textPrimary, textAlign: 'center' }]}>
                 No credentials found
@@ -245,7 +254,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </View>
       </AnimatedScrollView>
 
-      {/* Floating Action Glow Button */}
+      {/* Floating Action Button */}
       <Pressable
         onPress={handleOpenAdd}
         style={[
@@ -269,14 +278,16 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingTop: Platform.OS === 'ios' ? 140 : 120,
-    paddingBottom: 110, // clearance for floating glass tab bar
+    paddingBottom: 150, // Generous clearance for floating glass tab bar
     paddingHorizontal: 20,
   },
+  largeTitleArea: {
+    paddingBottom: 16,
+  },
   addCircleBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,

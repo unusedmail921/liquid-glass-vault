@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   StyleSheet,
   View,
@@ -27,10 +27,10 @@ import Animated, {
   useSharedValue,
   useAnimatedScrollHandler,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CollapsingGlassHeader } from '../components/glass/CollapsingGlassHeader';
 import { GlassCard } from '../components/glass/GlassCard';
 import { GlassSwitch } from '../components/glass/GlassSwitch';
-import { GlassButton } from '../components/glass/GlassButton';
 import { useTheme } from '../theme/ThemeContext';
 import { useVault } from '../security/VaultContext';
 import { ThemeMode } from '../types';
@@ -64,6 +64,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onLockNow }) => 
     resetVault,
     entries,
   } = useVault();
+
+  const insets = useSafeAreaInsets();
+  const topInset = Math.max(insets.top, Platform.OS === 'ios' ? 44 : 24);
 
   const scrollY = useSharedValue(0);
 
@@ -103,16 +106,23 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onLockNow }) => 
     <View style={styles.container}>
       <CollapsingGlassHeader
         title="Settings"
-        subtitle="Security, appearance & preferences"
         scrollY={scrollY}
       />
 
       <AnimatedScrollView
         onScroll={scrollHandler}
         scrollEventThrottle={16}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingTop: topInset + 54 }]}
         showsVerticalScrollIndicator={false}
       >
+        {/* Large Title Area (In Scroll Flow - Zero Overlap) */}
+        <View style={styles.largeTitleArea}>
+          <Text style={[typography.largeTitle, { color: colors.textPrimary }]}>Settings</Text>
+          <Text style={[typography.footnote, { color: colors.textSecondary, marginTop: 4 }]}>
+            Security, appearance & preferences
+          </Text>
+        </View>
+
         {/* Security & Authentication Section */}
         <View style={styles.section}>
           <Text style={[typography.footnote, styles.sectionTitle, { color: colors.textSecondary }]}>
@@ -244,7 +254,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onLockNow }) => 
           </Text>
 
           <GlassCard style={styles.groupCard} radius={24} contentStyle={{ padding: 0 }} borderHighlight>
-            {/* Theme Selector: System, Dark, Light */}
+            {/* Theme Selector */}
             <View style={styles.rowColumn}>
               <View style={styles.rowLeft}>
                 <View style={[styles.iconBox, { backgroundColor: colors.pillBackground }]}>
@@ -294,7 +304,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onLockNow }) => 
 
             <View style={[styles.separator, { backgroundColor: colors.separator }]} />
 
-            {/* Reduce Transparency (Solid Surface Fallback) */}
+            {/* Reduce Transparency */}
             <View style={styles.row}>
               <View style={styles.rowLeft}>
                 <View style={[styles.iconBox, { backgroundColor: colors.pillBackground }]}>
@@ -433,9 +443,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingTop: Platform.OS === 'ios' ? 140 : 120,
-    paddingBottom: 110,
+    paddingBottom: 150,
     paddingHorizontal: 20,
+  },
+  largeTitleArea: {
+    paddingBottom: 16,
   },
   section: {
     marginBottom: 20,

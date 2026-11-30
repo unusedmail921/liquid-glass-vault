@@ -6,6 +6,7 @@ import {
   ScrollView,
   Pressable,
   Alert,
+  Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
@@ -22,8 +23,9 @@ import {
   Star,
   ShieldCheck,
   ShieldAlert,
+  ChevronLeft,
 } from 'lucide-react-native';
-import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassCard } from '../components/glass/GlassCard';
 import { GlassButton } from '../components/glass/GlassButton';
 import { PasswordStrengthMeter } from '../components/glass/PasswordStrengthMeter';
@@ -43,6 +45,9 @@ export const EntryDetailScreen: React.FC<EntryDetailScreenProps> = ({
   onEdit,
 }) => {
   const { colors, typography } = useTheme();
+  const insets = useSafeAreaInsets();
+  const topInset = Math.max(insets.top, Platform.OS === 'ios' ? 44 : 24);
+
   const {
     revealedPasswordIds,
     revealPassword,
@@ -60,7 +65,6 @@ export const EntryDetailScreen: React.FC<EntryDetailScreenProps> = ({
     const interval = setInterval(() => {
       setTotpSecondsLeft(prev => {
         if (prev <= 1) {
-          // Regenerate new mock 6-digit code
           const newCode = `${Math.floor(100 + Math.random() * 900)} ${Math.floor(100 + Math.random() * 900)}`;
           setTotpCode(newCode);
           return 30;
@@ -109,258 +113,291 @@ export const EntryDetailScreen: React.FC<EntryDetailScreenProps> = ({
     .toUpperCase();
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.scrollContent}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Big Service Avatar with Gradient Glow */}
-      <View style={styles.avatarSection}>
-        <LinearGradient
-          colors={entry.avatarColor}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.bigAvatar}
+    <View style={styles.container}>
+      {/* Top Floating Back Button */}
+      <View style={[styles.topBar, { top: topInset }]} pointerEvents="box-none">
+        <Pressable
+          onPress={onBack}
+          style={[styles.backCircleBtn, { backgroundColor: colors.pillBackground }]}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
-          <Text style={styles.bigAvatarText}>{initials}</Text>
-        </LinearGradient>
-
-        <Text style={[typography.title1, styles.entryTitle, { color: colors.textPrimary }]}>
-          {entry.title}
-        </Text>
-
-        <View style={styles.badgeRow}>
-          <View style={[styles.categoryBadge, { backgroundColor: colors.accentGlass }]}>
-            <Text style={[typography.caption, { color: colors.accent, fontWeight: '700' }]}>
-              {entry.category.toUpperCase()}
-            </Text>
-          </View>
-
-          {entry.isFavorite && (
-            <Pressable
-              onPress={() => toggleFavorite(entry.id)}
-              style={[styles.favoriteBadge, { backgroundColor: colors.warningGlass }]}
-            >
-              <Star size={12} color={colors.warning} fill={colors.warning} />
-              <Text style={[typography.caption, { color: colors.warning, marginLeft: 4, fontWeight: '600' }]}>
-                Favorite
-              </Text>
-            </Pressable>
-          )}
-
-          {entry.isCompromised && (
-            <View style={[styles.favoriteBadge, { backgroundColor: colors.destructiveGlass }]}>
-              <ShieldAlert size={12} color={colors.destructive} />
-              <Text style={[typography.caption, { color: colors.destructive, marginLeft: 4, fontWeight: '600' }]}>
-                Compromised
-              </Text>
-            </View>
-          )}
-        </View>
+          <ChevronLeft size={22} color={colors.accent} strokeWidth={2.5} />
+        </Pressable>
       </View>
 
-      {/* Grouped Glass Card: Account Credentials */}
-      <GlassCard style={styles.groupedCard} radius={24} borderHighlight>
-        {/* Username Row */}
-        <Pressable
-          onPress={() => copyToClipboardWithAutoClear(entry.username, 'Username')}
-          style={styles.fieldRow}
-          accessibilityRole="button"
-          accessibilityLabel={`Username: ${entry.username}. Tap to copy.`}
-        >
-          <View style={styles.iconColumn}>
-            <User size={18} color={colors.accent} />
-          </View>
-          <View style={styles.fieldInfo}>
-            <Text style={[typography.caption, { color: colors.textSecondary }]}>Username / Email</Text>
-            <Text style={[typography.body, { color: colors.textPrimary, fontWeight: '500' }]}>
-              {entry.username || 'None'}
-            </Text>
-          </View>
-          <Copy size={16} color={colors.textTertiary} />
-        </Pressable>
-
-        <View style={[styles.separator, { backgroundColor: colors.separator }]} />
-
-        {/* Password Row (Tap to copy, Hold/Tap to reveal, 10s auto-hide) */}
-        <View style={styles.passwordFieldRow}>
-          <Pressable
-            onPress={() => copyToClipboardWithAutoClear(entry.password, 'Password')}
-            onLongPress={handleToggleReveal}
-            style={styles.passwordPressable}
-            accessibilityRole="button"
-            accessibilityLabel="Password field. Tap to copy, long press to reveal."
+      <ScrollView
+        contentContainerStyle={[styles.scrollContent, { paddingTop: topInset + 54 }]}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Big Service Avatar with Gradient Glow */}
+        <View style={styles.avatarSection}>
+          <LinearGradient
+            colors={entry.avatarColor}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.bigAvatar}
           >
-            <View style={styles.iconColumn}>
-              <KeyRound size={18} color={colors.accent} />
-            </View>
-            <View style={styles.fieldInfo}>
-              <View style={styles.labelCountdownRow}>
-                <Text style={[typography.caption, { color: colors.textSecondary }]}>Password</Text>
-                {isPasswordRevealed && (
-                  <Text style={[typography.caption, { color: colors.warning, fontWeight: '700', marginLeft: 8 }]}>
-                    Hides in {revealSecondsRemaining}s
-                  </Text>
-                )}
-              </View>
-              <Text
-                style={[
-                  typography.code,
-                  {
-                    color: colors.textPrimary,
-                    fontWeight: '600',
-                    letterSpacing: isPasswordRevealed ? 1 : 3,
-                  },
-                ]}
-              >
-                {isPasswordRevealed ? entry.password : '••••••••••••••••'}
+            <Text style={styles.bigAvatarText}>{initials}</Text>
+          </LinearGradient>
+
+          <Text style={[typography.title1, styles.entryTitle, { color: colors.textPrimary }]}>
+            {entry.title}
+          </Text>
+
+          <View style={styles.badgeRow}>
+            <View style={[styles.categoryBadge, { backgroundColor: colors.accentGlass }]}>
+              <Text style={[typography.caption, { color: colors.accent, fontWeight: '700' }]}>
+                {entry.category.toUpperCase()}
               </Text>
             </View>
-          </Pressable>
 
-          <View style={styles.passwordActions}>
-            <Pressable
-              onPress={handleToggleReveal}
-              style={styles.miniBtn}
-              accessibilityRole="button"
-              accessibilityLabel={isPasswordRevealed ? 'Hide password' : 'Show password for 10 seconds'}
-            >
-              {isPasswordRevealed ? (
-                <EyeOff size={18} color={colors.warning} />
-              ) : (
-                <Eye size={18} color={colors.textSecondary} />
-              )}
-            </Pressable>
+            {entry.isFavorite && (
+              <Pressable
+                onPress={() => toggleFavorite(entry.id)}
+                style={[styles.favoriteBadge, { backgroundColor: colors.warningGlass }]}
+              >
+                <Star size={12} color={colors.warning} fill={colors.warning} />
+                <Text style={[typography.caption, { color: colors.warning, marginLeft: 4, fontWeight: '600' }]}>
+                  Favorite
+                </Text>
+              </Pressable>
+            )}
 
-            <Pressable
-              onPress={() => copyToClipboardWithAutoClear(entry.password, 'Password')}
-              style={styles.miniBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Copy password"
-            >
-              <Copy size={18} color={colors.accent} />
-            </Pressable>
-          </View>
-        </View>
-
-        {/* Strength Meter */}
-        <View style={{ marginTop: 8 }}>
-          <PasswordStrengthMeter password={entry.password} />
-        </View>
-
-        {entry.website && (
-          <>
-            <View style={[styles.separator, { backgroundColor: colors.separator }]} />
-            <Pressable
-              onPress={() => copyToClipboardWithAutoClear(entry.website!, 'Website URL')}
-              style={styles.fieldRow}
-              accessibilityRole="button"
-              accessibilityLabel={`Website: ${entry.website}. Tap to copy.`}
-            >
-              <View style={styles.iconColumn}>
-                <Globe size={18} color={colors.accent} />
-              </View>
-              <View style={styles.fieldInfo}>
-                <Text style={[typography.caption, { color: colors.textSecondary }]}>Website</Text>
-                <Text
-                  style={[typography.body, { color: colors.accent, fontWeight: '500' }]}
-                  numberOfLines={1}
-                >
-                  {entry.website}
+            {entry.isCompromised && (
+              <View style={[styles.favoriteBadge, { backgroundColor: colors.destructiveGlass }]}>
+                <ShieldAlert size={12} color={colors.destructive} />
+                <Text style={[typography.caption, { color: colors.destructive, marginLeft: 4, fontWeight: '600' }]}>
+                  Compromised
                 </Text>
               </View>
-              <Copy size={16} color={colors.textTertiary} />
-            </Pressable>
-          </>
-        )}
-      </GlassCard>
-
-      {/* Grouped Glass Card: TOTP Two-Factor Authenticator */}
-      {entry.totpSecret && (
-        <GlassCard style={styles.groupedCard} radius={24} borderHighlight>
-          <View style={styles.totpHeader}>
-            <View style={styles.totpLeft}>
-              <ShieldCheck size={20} color={colors.success} />
-              <Text style={[typography.headline, { color: colors.textPrimary, marginLeft: 8 }]}>
-                One-Time Passcode (2FA)
-              </Text>
-            </View>
-            <View style={[styles.countdownPill, { backgroundColor: colors.accentGlass }]}>
-              <Clock size={12} color={colors.accent} />
-              <Text style={[typography.caption, { color: colors.accent, marginLeft: 4, fontWeight: '700' }]}>
-                {totpSecondsLeft}s
-              </Text>
-            </View>
+            )}
           </View>
+        </View>
 
+        {/* Grouped Glass Card: Account Credentials */}
+        <GlassCard style={styles.groupedCard} radius={24} borderHighlight>
+          {/* Username Row */}
           <Pressable
-            onPress={() => copyToClipboardWithAutoClear(totpCode.replace(' ', ''), '2FA Code')}
-            style={styles.totpDisplay}
+            onPress={() => copyToClipboardWithAutoClear(entry.username, 'Username')}
+            style={styles.fieldRow}
             accessibilityRole="button"
-            accessibilityLabel={`2FA code ${totpCode}. Tap to copy.`}
+            accessibilityLabel={`Username: ${entry.username}. Tap to copy.`}
           >
-            <Text style={[typography.largeTitle, styles.totpCodeText, { color: colors.textPrimary }]}>
-              {totpCode}
-            </Text>
-            <Copy size={18} color={colors.accent} style={{ marginLeft: 12 }} />
-          </Pressable>
-        </GlassCard>
-      )}
-
-      {/* Notes & Metadata Card */}
-      {entry.notes && (
-        <GlassCard style={styles.groupedCard} radius={24}>
-          <View style={styles.notesRow}>
             <View style={styles.iconColumn}>
-              <FileText size={18} color={colors.textSecondary} />
+              <User size={18} color={colors.accent} />
             </View>
             <View style={styles.fieldInfo}>
-              <Text style={[typography.caption, { color: colors.textSecondary }]}>Secure Notes</Text>
-              <Text style={[typography.body, { color: colors.textPrimary, marginTop: 4, lineHeight: 22 }]}>
-                {entry.notes}
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>Username / Email</Text>
+              <Text style={[typography.body, { color: colors.textPrimary, fontWeight: '500' }]}>
+                {entry.username || 'None'}
               </Text>
             </View>
+            <Copy size={16} color={colors.textTertiary} />
+          </Pressable>
+
+          <View style={[styles.separator, { backgroundColor: colors.separator }]} />
+
+          {/* Password Row */}
+          <View style={styles.passwordFieldRow}>
+            <Pressable
+              onPress={() => copyToClipboardWithAutoClear(entry.password, 'Password')}
+              onLongPress={handleToggleReveal}
+              style={styles.passwordPressable}
+              accessibilityRole="button"
+              accessibilityLabel="Password field. Tap to copy, long press to reveal."
+            >
+              <View style={styles.iconColumn}>
+                <KeyRound size={18} color={colors.accent} />
+              </View>
+              <View style={styles.fieldInfo}>
+                <View style={styles.labelCountdownRow}>
+                  <Text style={[typography.caption, { color: colors.textSecondary }]}>Password</Text>
+                  {isPasswordRevealed && (
+                    <Text style={[typography.caption, { color: colors.warning, fontWeight: '700', marginLeft: 8 }]}>
+                      Hides in {revealSecondsRemaining}s
+                    </Text>
+                  )}
+                </View>
+                <Text
+                  style={[
+                    typography.code,
+                    {
+                      color: colors.textPrimary,
+                      fontWeight: '600',
+                      letterSpacing: isPasswordRevealed ? 1 : 3,
+                    },
+                  ]}
+                >
+                  {isPasswordRevealed ? entry.password : '••••••••••••••••'}
+                </Text>
+              </View>
+            </Pressable>
+
+            <View style={styles.passwordActions}>
+              <Pressable
+                onPress={handleToggleReveal}
+                style={styles.miniBtn}
+                accessibilityRole="button"
+                accessibilityLabel={isPasswordRevealed ? 'Hide password' : 'Show password for 10 seconds'}
+              >
+                {isPasswordRevealed ? (
+                  <EyeOff size={18} color={colors.warning} />
+                ) : (
+                  <Eye size={18} color={colors.textSecondary} />
+                )}
+              </Pressable>
+
+              <Pressable
+                onPress={() => copyToClipboardWithAutoClear(entry.password, 'Password')}
+                style={styles.miniBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Copy password"
+              >
+                <Copy size={18} color={colors.accent} />
+              </Pressable>
+            </View>
           </View>
+
+          {/* Strength Meter */}
+          <View style={{ marginTop: 8 }}>
+            <PasswordStrengthMeter password={entry.password} />
+          </View>
+
+          {entry.website && (
+            <>
+              <View style={[styles.separator, { backgroundColor: colors.separator }]} />
+              <Pressable
+                onPress={() => copyToClipboardWithAutoClear(entry.website!, 'Website URL')}
+                style={styles.fieldRow}
+                accessibilityRole="button"
+                accessibilityLabel={`Website: ${entry.website}. Tap to copy.`}
+              >
+                <View style={styles.iconColumn}>
+                  <Globe size={18} color={colors.accent} />
+                </View>
+                <View style={styles.fieldInfo}>
+                  <Text style={[typography.caption, { color: colors.textSecondary }]}>Website</Text>
+                  <Text
+                    style={[typography.body, { color: colors.accent, fontWeight: '500' }]}
+                    numberOfLines={1}
+                  >
+                    {entry.website}
+                  </Text>
+                </View>
+                <Copy size={16} color={colors.textTertiary} />
+              </Pressable>
+            </>
+          )}
         </GlassCard>
-      )}
 
-      {/* Timestamps */}
-      <View style={styles.metaSection}>
-        <Text style={[typography.caption, { color: colors.textTertiary }]}>
-          Created on {new Date(entry.createdAt).toLocaleDateString()} • Updated {new Date(entry.updatedAt).toLocaleDateString()}
-        </Text>
-      </View>
+        {/* Grouped Glass Card: TOTP Two-Factor Authenticator */}
+        {entry.totpSecret && (
+          <GlassCard style={styles.groupedCard} radius={24} borderHighlight>
+            <View style={styles.totpHeader}>
+              <View style={styles.totpLeft}>
+                <ShieldCheck size={20} color={colors.success} />
+                <Text style={[typography.headline, { color: colors.textPrimary, marginLeft: 8 }]}>
+                  One-Time Passcode (2FA)
+                </Text>
+              </View>
+              <View style={[styles.countdownPill, { backgroundColor: colors.accentGlass }]}>
+                <Clock size={12} color={colors.accent} />
+                <Text style={[typography.caption, { color: colors.accent, marginLeft: 4, fontWeight: '700' }]}>
+                  {totpSecondsLeft}s
+                </Text>
+              </View>
+            </View>
 
-      {/* Action Buttons: Edit and Delete */}
-      <View style={styles.bottomActions}>
-        <View style={styles.editBtnWrap}>
-          <GlassButton
-            variant="secondary"
-            label="Edit Credentials"
-            icon={<Edit3 size={18} color={colors.textPrimary} />}
-            onPress={() => onEdit(entry)}
-            fullWidth
-          />
+            <Pressable
+              onPress={() => copyToClipboardWithAutoClear(totpCode.replace(' ', ''), '2FA Code')}
+              style={styles.totpDisplay}
+              accessibilityRole="button"
+              accessibilityLabel={`2FA code ${totpCode}. Tap to copy.`}
+            >
+              <Text style={[typography.largeTitle, styles.totpCodeText, { color: colors.textPrimary }]}>
+                {totpCode}
+              </Text>
+              <Copy size={18} color={colors.accent} style={{ marginLeft: 12 }} />
+            </Pressable>
+          </GlassCard>
+        )}
+
+        {/* Notes & Metadata Card */}
+        {entry.notes && (
+          <GlassCard style={styles.groupedCard} radius={24}>
+            <View style={styles.notesRow}>
+              <View style={styles.iconColumn}>
+                <FileText size={18} color={colors.textSecondary} />
+              </View>
+              <View style={styles.fieldInfo}>
+                <Text style={[typography.caption, { color: colors.textSecondary }]}>Secure Notes</Text>
+                <Text style={[typography.body, { color: colors.textPrimary, marginTop: 4, lineHeight: 22 }]}>
+                  {entry.notes}
+                </Text>
+              </View>
+            </View>
+          </GlassCard>
+        )}
+
+        {/* Timestamps */}
+        <View style={styles.metaSection}>
+          <Text style={[typography.caption, { color: colors.textTertiary }]}>
+            Created on {new Date(entry.createdAt).toLocaleDateString()} • Updated {new Date(entry.updatedAt).toLocaleDateString()}
+          </Text>
         </View>
 
-        <View style={styles.deleteBtnWrap}>
-          <GlassButton
-            variant="destructive"
-            label="Delete Entry"
-            icon={<Trash2 size={18} color="#FFFFFF" />}
-            onPress={handleDelete}
-            fullWidth
-          />
+        {/* Action Buttons: Edit and Delete */}
+        <View style={styles.bottomActions}>
+          <View style={styles.editBtnWrap}>
+            <GlassButton
+              variant="secondary"
+              label="Edit Credentials"
+              icon={<Edit3 size={18} color={colors.textPrimary} />}
+              onPress={() => onEdit(entry)}
+              fullWidth
+            />
+          </View>
+
+          <View style={styles.deleteBtnWrap}>
+            <GlassButton
+              variant="destructive"
+              label="Delete Entry"
+              icon={<Trash2 size={18} color="#FFFFFF" />}
+              onPress={handleDelete}
+              fullWidth
+            />
+          </View>
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  topBar: {
+    position: 'absolute',
+    left: 16,
+    zIndex: 100,
+    height: 48,
+    justifyContent: 'center',
+  },
+  backCircleBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
+  },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 80,
-    paddingBottom: 40,
+    paddingBottom: 60,
   },
   avatarSection: {
     alignItems: 'center',

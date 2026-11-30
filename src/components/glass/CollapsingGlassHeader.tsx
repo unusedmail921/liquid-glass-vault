@@ -22,7 +22,6 @@ interface CollapsingGlassHeaderProps {
   scrollY: SharedValue<number>;
   onBack?: () => void;
   rightAction?: React.ReactNode;
-  subtitle?: string;
 }
 
 export const CollapsingGlassHeader: React.FC<CollapsingGlassHeaderProps> = ({
@@ -30,7 +29,6 @@ export const CollapsingGlassHeader: React.FC<CollapsingGlassHeaderProps> = ({
   scrollY,
   onBack,
   rightAction,
-  subtitle,
 }) => {
   const { colors, typography, reduceTransparency } = useTheme();
   const insets = useSafeAreaInsets();
@@ -39,16 +37,16 @@ export const CollapsingGlassHeader: React.FC<CollapsingGlassHeaderProps> = ({
 
   // Compact header bar blur opacity based on scroll
   const compactHeaderStyle = useAnimatedStyle(() => {
-    const opacity = interpolate(scrollY.value, [20, 60], [0, 1], Extrapolation.CLAMP);
+    const opacity = interpolate(scrollY.value, [25, 65], [0, 1], Extrapolation.CLAMP);
     return {
       opacity,
     };
   });
 
-  // Large title shrinks and fades out as user scrolls up
-  const largeTitleStyle = useAnimatedStyle(() => {
-    const opacity = interpolate(scrollY.value, [0, 45], [1, 0], Extrapolation.CLAMP);
-    const translateY = interpolate(scrollY.value, [0, 45], [0, -10], Extrapolation.CLAMP);
+  // Compact title fades in smoothly when user scrolls past large title
+  const compactTitleStyle = useAnimatedStyle(() => {
+    const opacity = interpolate(scrollY.value, [35, 75], [0, 1], Extrapolation.CLAMP);
+    const translateY = interpolate(scrollY.value, [35, 75], [6, 0], Extrapolation.CLAMP);
     return {
       opacity,
       transform: [{ translateY }],
@@ -57,7 +55,7 @@ export const CollapsingGlassHeader: React.FC<CollapsingGlassHeaderProps> = ({
 
   return (
     <View style={styles.container} pointerEvents="box-none">
-      {/* Compact Blurred Nav Bar (appears as user scrolls down) */}
+      {/* Compact Blurred Nav Bar Background (fades in as user scrolls) */}
       <Animated.View
         style={[
           styles.compactNavBar,
@@ -73,21 +71,15 @@ export const CollapsingGlassHeader: React.FC<CollapsingGlassHeaderProps> = ({
       >
         {!reduceTransparency && (
           <BlurView
-            intensity={60}
+            intensity={65}
             tint={colors.glassTint}
             style={StyleSheet.absoluteFill}
             experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
           />
         )}
-        <Text
-          style={[typography.headline, { color: colors.textPrimary, textAlign: 'center' }]}
-          numberOfLines={1}
-        >
-          {title}
-        </Text>
       </Animated.View>
 
-      {/* Persistent Buttons Row (Back button & Right Action) */}
+      {/* Nav Content Row (Back Button, Centered Title, Right Action) */}
       <View
         style={[
           styles.actionsBar,
@@ -98,6 +90,7 @@ export const CollapsingGlassHeader: React.FC<CollapsingGlassHeaderProps> = ({
         ]}
         pointerEvents="box-none"
       >
+        {/* Back Button or spacer */}
         {onBack ? (
           <Pressable
             onPress={onBack}
@@ -112,27 +105,23 @@ export const CollapsingGlassHeader: React.FC<CollapsingGlassHeaderProps> = ({
           <View style={styles.placeholder} />
         )}
 
-        {rightAction && <View style={styles.rightActionWrap}>{rightAction}</View>}
-      </View>
-
-      {/* Large Title Area (iOS Large Title style) */}
-      <Animated.View
-        style={[
-          styles.largeTitleArea,
-          {
-            paddingTop: topInset + 48,
-          },
-          largeTitleStyle,
-        ]}
-        pointerEvents="none"
-      >
-        <Text style={[typography.largeTitle, { color: colors.textPrimary }]}>{title}</Text>
-        {subtitle && (
-          <Text style={[typography.footnote, { color: colors.textSecondary, marginTop: 4 }]}>
-            {subtitle}
+        {/* Centered Compact Title (animated on scroll) */}
+        <Animated.View style={[styles.titleCenterWrap, compactTitleStyle]} pointerEvents="none">
+          <Text
+            style={[typography.headline, { color: colors.textPrimary, textAlign: 'center' }]}
+            numberOfLines={1}
+          >
+            {title}
           </Text>
+        </Animated.View>
+
+        {/* Right Action (e.g. + button) */}
+        {rightAction ? (
+          <View style={styles.rightActionWrap}>{rightAction}</View>
+        ) : (
+          <View style={styles.placeholder} />
         )}
-      </Animated.View>
+      </View>
     </View>
   );
 };
@@ -143,12 +132,10 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    zIndex: 50,
+    zIndex: 100,
   },
   compactNavBar: {
     ...StyleSheet.absoluteFill,
-    justifyContent: 'center',
-    alignItems: 'center',
     borderBottomWidth: StyleSheet.hairlineWidth,
     zIndex: 1,
   },
@@ -162,24 +149,26 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   circleButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    borderColor: 'rgba(255, 255, 255, 0.25)',
   },
   placeholder: {
-    width: 36,
-    height: 36,
+    width: 38,
+    height: 38,
+  },
+  titleCenterWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
   },
   rightActionWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  largeTitleArea: {
-    paddingHorizontal: 20,
-    paddingBottom: 12,
   },
 });

@@ -10,6 +10,8 @@ import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withSpring,
+  interpolate,
+  Extrapolation,
 } from 'react-native-reanimated';
 import {
   GestureDetector,
@@ -23,7 +25,6 @@ import {
   KeyRound,
   ShieldAlert,
 } from 'lucide-react-native';
-import * as Haptics from 'expo-haptics';
 import { VaultEntry } from '../../types';
 import { useTheme } from '../../theme/ThemeContext';
 import { useVault } from '../../security/VaultContext';
@@ -39,8 +40,8 @@ export const EntryListItem: React.FC<EntryListItemProps> = ({
   onPress,
   isLast = false,
 }) => {
-  const { colors, typography, springConfig, reduceMotion } = useTheme();
-  const { copyToClipboardWithAutoClear, toggleFavorite, deleteEntry } = useVault();
+  const { colors, isDark, typography, springConfig, reduceMotion } = useTheme();
+  const { copyToClipboardWithAutoClear, deleteEntry } = useVault();
 
   const translateX = useSharedValue(0);
   const rowScale = useSharedValue(1);
@@ -52,23 +53,20 @@ export const EntryListItem: React.FC<EntryListItemProps> = ({
     .slice(0, 2)
     .toUpperCase();
 
-  // Gesture handling for Swipe Left (Delete) and Swipe Right (Copy / Favorite)
+  // Gesture handling for Swipe Left (Delete) and Swipe Right (Copy)
   const panGesture = Gesture.Pan()
     .activeOffsetX([-15, 15])
     .onUpdate(e => {
-      // Clamp swipe distance
       if (e.translationX > 0) {
-        translateX.value = Math.min(e.translationX, 140);
+        translateX.value = Math.min(e.translationX, 120);
       } else {
         translateX.value = Math.max(e.translationX, -100);
       }
     })
     .onEnd(e => {
-      if (e.translationX > 80) {
-        // Trigger quick copy
+      if (e.translationX > 70) {
         copyToClipboardWithAutoClear(entry.password, `${entry.title} password`);
-      } else if (e.translationX < -70) {
-        // Trigger delete
+      } else if (e.translationX < -65) {
         deleteEntry(entry.id);
       }
 
@@ -82,6 +80,21 @@ export const EntryListItem: React.FC<EntryListItemProps> = ({
   const animatedRowStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value }, { scale: rowScale.value }],
   }));
+
+  // Actions are completely hidden until swiped
+  const leftActionStyle = useAnimatedStyle(() => {
+    const opacity = interpolate(translateX.value, [10, 50], [0, 1], Extrapolation.CLAMP);
+    return {
+      opacity: translateX.value > 0 ? opacity : 0,
+    };
+  });
+
+  const rightActionStyle = useAnimatedStyle(() => {
+    const opacity = interpolate(translateX.value, [-50, -10], [1, 0], Extrapolation.CLAMP);
+    return {
+      opacity: translateX.value < 0 ? opacity : 0,
+    };
+  });
 
   const handlePressIn = () => {
     if (reduceMotion) {
@@ -99,24 +112,26 @@ export const EntryListItem: React.FC<EntryListItemProps> = ({
     }
   };
 
+  const rowBgColor = isDark ? 'rgba(21, 26, 48, 0.96)' : 'rgba(255, 255, 255, 0.96)';
+
   return (
     <View style={styles.swipeContainer}>
-      {/* Background Swipe Actions: Right Swipe (Green Copy) & Left Swipe (Red Delete) */}
+      {/* Background Swipe Actions (Only visible when swiping) */}
       <View style={styles.actionsBackground}>
-        <View style={[styles.leftActionArea, { backgroundColor: colors.successGlass }]}>
+        <Animated.View style={[styles.leftActionArea, { backgroundColor: colors.success }, leftActionStyle]}>
           <Copy size={20} color="#FFFFFF" />
           <Text style={styles.actionLabel}>Copy</Text>
-        </View>
+        </Animated.View>
 
-        <View style={[styles.rightActionArea, { backgroundColor: colors.destructiveGlass }]}>
+        <Animated.View style={[styles.rightActionArea, { backgroundColor: colors.destructive }, rightActionStyle]}>
           <Trash2 size={20} color="#FFFFFF" />
           <Text style={styles.actionLabel}>Delete</Text>
-        </View>
+        </Animated.View>
       </View>
 
-      {/* Foreground Interactive Row */}
+      {/* Foreground Row with Opaque Background */}
       <GestureDetector gesture={panGesture}>
-        <Animated.View style={[styles.rowWrapper, animatedRowStyle]}>
+        <Animated.View style={[styles.rowWrapper, { backgroundColor: rowBgColor }, animatedRowStyle]}>
           <Pressable
             onPress={onPress}
             onPressIn={handlePressIn}
@@ -129,7 +144,7 @@ export const EntryListItem: React.FC<EntryListItemProps> = ({
             accessibilityLabel={`${entry.title}, username ${entry.username}`}
             accessibilityHint="Double tap to view details, swipe left to delete, swipe right to copy"
           >
-            {/* Colored Gradient Avatar / Favicon */}
+            {/* Colored Gradient Avatar */}
             <LinearGradient
               colors={entry.avatarColor}
               start={{ x: 0, y: 0 }}
@@ -158,7 +173,7 @@ export const EntryListItem: React.FC<EntryListItemProps> = ({
               </Text>
             </View>
 
-            {/* Right Action & Chevron */}
+            {/* Right Tag & Chevron */}
             <View style={styles.rightCluster}>
               {entry.category === 'passkeys' && (
                 <View style={[styles.tagBadge, { backgroundColor: colors.accentMuted }]}>
@@ -186,7 +201,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    borderRadius: 16,
   },
   leftActionArea: {
     flexDirection: 'row',
@@ -194,7 +208,6 @@ const styles = StyleSheet.create({
     paddingLeft: 20,
     height: '100%',
     width: '50%',
-    borderRadius: 16,
   },
   rightActionArea: {
     flexDirection: 'row',
@@ -203,7 +216,6 @@ const styles = StyleSheet.create({
     paddingRight: 20,
     height: '100%',
     width: '50%',
-    borderRadius: 16,
   },
   actionLabel: {
     color: '#FFFFFF',
@@ -213,14 +225,14 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   rowWrapper: {
-    backgroundColor: 'transparent',
+    width: '100%',
   },
   pressableRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    minHeight: 64,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    minHeight: 68,
   },
   avatar: {
     width: 44,

@@ -12,9 +12,9 @@ import Animated, {
   useSharedValue,
   useAnimatedScrollHandler,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CollapsingGlassHeader } from '../components/glass/CollapsingGlassHeader';
 import { GlassCard } from '../components/glass/GlassCard';
-import { GlassButton } from '../components/glass/GlassButton';
 import { useTheme } from '../theme/ThemeContext';
 import { useVault } from '../security/VaultContext';
 import { VaultEntry } from '../types';
@@ -28,6 +28,8 @@ const AnimatedScrollView = Animated.createAnimatedComponent(ScrollView);
 export const SecurityReportScreen: React.FC<SecurityReportScreenProps> = ({ onSelectEntry }) => {
   const { colors, typography } = useTheme();
   const { securityAudit, entries } = useVault();
+  const insets = useSafeAreaInsets();
+  const topInset = Math.max(insets.top, Platform.OS === 'ios' ? 44 : 24);
 
   const scrollY = useSharedValue(0);
 
@@ -53,16 +55,23 @@ export const SecurityReportScreen: React.FC<SecurityReportScreenProps> = ({ onSe
     <View style={styles.container}>
       <CollapsingGlassHeader
         title="Security Audit"
-        subtitle="Vulnerability & hygiene analysis"
         scrollY={scrollY}
       />
 
       <AnimatedScrollView
         onScroll={scrollHandler}
         scrollEventThrottle={16}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingTop: topInset + 54 }]}
         showsVerticalScrollIndicator={false}
       >
+        {/* Large Title Area (In Scroll Flow - Zero Overlap) */}
+        <View style={styles.largeTitleArea}>
+          <Text style={[typography.largeTitle, { color: colors.textPrimary }]}>Security Audit</Text>
+          <Text style={[typography.footnote, { color: colors.textSecondary, marginTop: 4 }]}>
+            Vulnerability & hygiene analysis
+          </Text>
+        </View>
+
         {/* Overall Security Health Score Card */}
         <GlassCard style={styles.scoreCard} radius={32} borderHighlight>
           <View style={styles.scoreCircleWrapper}>
@@ -214,9 +223,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingTop: Platform.OS === 'ios' ? 140 : 120,
-    paddingBottom: 110,
+    paddingBottom: 150,
     paddingHorizontal: 20,
+  },
+  largeTitleArea: {
+    paddingBottom: 16,
   },
   scoreCard: {
     padding: 24,

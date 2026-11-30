@@ -7,14 +7,14 @@ import {
   Pressable,
   Platform,
 } from 'react-native';
-import { Cpu, RefreshCw, Copy, Layers, Key } from 'lucide-react-native';
+import { RefreshCw, Copy, Layers, Key } from 'lucide-react-native';
 import Animated, {
   useSharedValue,
   useAnimatedScrollHandler,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CollapsingGlassHeader } from '../components/glass/CollapsingGlassHeader';
 import { GlassCard } from '../components/glass/GlassCard';
-import { GlassButton } from '../components/glass/GlassButton';
 import { PasswordGeneratorCard } from '../components/glass/PasswordGeneratorCard';
 import { useTheme } from '../theme/ThemeContext';
 import { useVault } from '../security/VaultContext';
@@ -25,6 +25,8 @@ const AnimatedScrollView = Animated.createAnimatedComponent(ScrollView);
 export const GeneratorScreen: React.FC = () => {
   const { colors, typography } = useTheme();
   const { copyToClipboardWithAutoClear } = useVault();
+  const insets = useSafeAreaInsets();
+  const topInset = Math.max(insets.top, Platform.OS === 'ios' ? 44 : 24);
 
   const [mode, setMode] = useState<'random' | 'passphrase'>('random');
   const [passphraseWords, setPassphraseWords] = useState<number>(4);
@@ -57,16 +59,23 @@ export const GeneratorScreen: React.FC = () => {
     <View style={styles.container}>
       <CollapsingGlassHeader
         title="Generator"
-        subtitle="Cryptographically random keys"
         scrollY={scrollY}
       />
 
       <AnimatedScrollView
         onScroll={scrollHandler}
         scrollEventThrottle={16}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingTop: topInset + 54 }]}
         showsVerticalScrollIndicator={false}
       >
+        {/* Large Title Area (In Scroll Flow - Zero Overlap) */}
+        <View style={styles.largeTitleArea}>
+          <Text style={[typography.largeTitle, { color: colors.textPrimary }]}>Generator</Text>
+          <Text style={[typography.footnote, { color: colors.textSecondary, marginTop: 4 }]}>
+            Cryptographically random keys
+          </Text>
+        </View>
+
         {/* Mode Selector Pill */}
         <View
           style={[
@@ -242,9 +251,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingTop: Platform.OS === 'ios' ? 140 : 120,
-    paddingBottom: 110,
+    paddingBottom: 150,
     paddingHorizontal: 20,
+  },
+  largeTitleArea: {
+    paddingBottom: 16,
   },
   modeSelector: {
     flexDirection: 'row',
