@@ -1,7 +1,10 @@
 import React, { createContext, useContext, useState, useMemo, useEffect } from 'react';
 import { useColorScheme, AccessibilityInfo } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { darkColors, lightColors, ColorTokens, spacing, radii, typography, shadows, springConfig } from './tokens';
 import { ThemeMode } from '../types';
+
+const THEME_STORAGE_KEY = '@liquid_glass_vault:theme_v1';
 
 interface ThemeContextType {
   mode: ThemeMode;
@@ -26,15 +29,42 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [mode, setMode] = useState<ThemeMode>('dark');
   const [reduceTransparency, setReduceTransparency] = useState<boolean>(false);
   const [reduceMotion, setReduceMotion] = useState<boolean>(false);
+  const [isHydrated, setIsHydrated] = useState<boolean>(false);
 
   useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(enabled => {
-      if (enabled) setReduceMotion(true);
-    });
-    AccessibilityInfo.isReduceTransparencyEnabled?.().then(enabled => {
-      if (enabled) setReduceTransparency(true);
-    });
+    let mounted = true;
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(THEME_STORAGE_KEY);
+        if (mounted && raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.mode) setMode(parsed.mode);
+          if (typeof parsed.reduceTransparency === 'boolean') setReduceTransparency(parsed.reduceTransparency);
+          if (typeof parsed.reduceMotion === 'boolean') setReduceMotion(parsed.reduceMotion);
+        }
+      } catch {}
+
+      try {
+        const motionEnabled = await AccessibilityInfo.isReduceMotionEnabled();
+        if (mounted && motionEnabled) setReduceMotion(true);
+        const transparencyEnabled = await AccessibilityInfo.isReduceTransparencyEnabled?.();
+        if (mounted && transparencyEnabled) setReduceTransparency(true);
+      } catch {}
+
+      if (mounted) setIsHydrated(true);
+    })();
+    return () => {
+      mounted = false;
+    };
   }, []);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    AsyncStorage.setItem(
+      THEME_STORAGE_KEY,
+      JSON.stringify({ mode, reduceTransparency, reduceMotion })
+    ).catch(() => {});
+  }, [mode, reduceTransparency, reduceMotion, isHydrated]);
 
   const isDark = mode === 'system' ? systemScheme === 'dark' : mode === 'dark';
   const colors = isDark ? darkColors : lightColors;

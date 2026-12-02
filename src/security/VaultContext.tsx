@@ -1,11 +1,26 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { VaultEntry, ToastConfig, SecurityAuditResult } from '../types';
 import { INITIAL_VAULT_ENTRIES } from './mockData';
 import { auditVaultSecurity } from './passwordUtils';
 
+const STORAGE_KEYS = {
+  ENTRIES: '@liquid_glass_vault:entries_v1',
+  SETTINGS: '@liquid_glass_vault:settings_v1',
+};
+
+interface PersistedSettings {
+  isOnboarded: boolean;
+  masterPassword: string;
+  biometricsEnabled: boolean;
+  autoLockMinutes: number;
+  clipboardClearSeconds: number;
+}
+
 interface VaultContextType {
+  isHydrated: boolean;
   isOnboarded: boolean;
   isLocked: boolean;
   entries: VaultEntry[];
@@ -24,13 +39,13 @@ interface VaultContextType {
   setBiometricsEnabled: (enabled: boolean) => void;
   setAutoLockMinutes: (min: number) => void;
   setClipboardClearSeconds: (sec: number) => void;
-  
+
   // Vault Entries
   addEntry: (entry: Omit<VaultEntry, 'id' | 'createdAt' | 'updatedAt'>) => void;
   updateEntry: (id: string, updates: Partial<VaultEntry>) => void;
   deleteEntry: (id: string) => void;
   toggleFavorite: (id: string) => void;
-  
+
   // Security Actions
   revealPassword: (id: string) => void;
   hidePassword: (id: string) => void;
@@ -43,7 +58,8 @@ interface VaultContextType {
 const VaultContext = createContext<VaultContextType | null>(null);
 
 export const VaultProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [isOnboarded, setIsOnboarded] = useState<boolean>(true); // default true for immediate rich demo, user can reset or switch in settings
+  const [isHydrated, setIsHydrated] = useState<boolean>(false);
+  const [isOnboarded, setIsOnboarded] = useState<boolean>(true);
   const [isLocked, setIsLocked] = useState<boolean>(false);
   const [masterPassword, setMasterPassword] = useState<string>('LiquidGlass2024!');
   const [biometricsEnabled, setBiometricsEnabled] = useState<boolean>(true);
@@ -52,6 +68,71 @@ export const VaultProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [entries, setEntries] = useState<VaultEntry[]>(INITIAL_VAULT_ENTRIES);
   const [revealedPasswordIds, setRevealedPasswordIds] = useState<Record<string, number>>({});
   const [toast, setToast] = useState<ToastConfig | null>(null);
+
+  const clipboardTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Hydrate persisted vault entries and settings on app launch
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const [storedEntriesRaw, storedSettingsRaw] = await Promise.all([
+          AsyncStorage.getItem(STORAGE_KEYS.ENTRIES),
+          AsyncStorage.getItem(STORAGE_KEYS.SETTINGS),
+        ]);
+
+        if (!mounted) return;
+
+        if (storedEntriesRaw !== null) {
+          const parsed = JSON.parse(storedEntriesRaw) as VaultEntry[];
+          if (Array.isArray(parsed)) {
+            setEntries(parsed);
+          }
+        } else {
+          // First ever launch: seed initial demo entries to storage
+          await AsyncStorage.setItem(STORAGE_KEYS.ENTRIES, JSON.stringify(INITIAL_VAULT_ENTRIES));
+        }
+
+        if (storedSettingsRaw !== null) {
+          const s = JSON.parse(storedSettingsRaw) as Partial<PersistedSettings>;
+          if (typeof s.isOnboarded === 'boolean') setIsOnboarded(s.isOnboarded);
+          if (typeof s.masterPassword === 'string') setMasterPassword(s.masterPassword);
+          if (typeof s.biometricsEnabled === 'boolean') setBiometricsEnabled(s.biometricsEnabled);
+          if (typeof s.autoLockMinutes === 'number') setAutoLockMinutes(s.autoLockMinutes);
+          if (typeof s.clipboardClearSeconds === 'number') setClipboardClearSeconds(s.clipboardClearSeconds);
+        }
+      } catch {
+        // Fallback to in-memory defaults if storage read fails
+      } finally {
+        if (mounted) {
+          setIsHydrated(true);
+        }
+      }
+    })();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Persist entries whenever they change (after initial hydration)
+  useEffect(() => {
+    if (!isHydrated) return;
+    AsyncStorage.setItem(STORAGE_KEYS.ENTRIES, JSON.stringify(entries)).catch(() => {});
+  }, [entries, isHydrated]);
+
+  // Persist settings whenever they change (after initial hydration)
+  useEffect(() => {
+    if (!isHydrated) return;
+    const settingsPayload: PersistedSettings = {
+      isOnboarded,
+      masterPassword,
+      biometricsEnabled,
+      autoLockMinutes,
+      clipboardClearSeconds,
+    };
+    AsyncStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settingsPayload)).catch(() => {});
+  }, [isOnboarded, masterPassword, biometricsEnabled, autoLockMinutes, clipboardClearSeconds, isHydrated]);
 
   // Security audit calculation
   const securityAudit = useMemo(() => auditVaultSecurity(entries), [entries]);
@@ -86,7 +167,6 @@ export const VaultProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             changed = true;
           } else {
             changed = true;
-            // auto hidden
           }
         }
         return changed ? next : prev;
@@ -149,7 +229,7 @@ export const VaultProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
   }, []);
 
-  // Clipboard copy with automatic clearing after 30 seconds
+  // Clipboard copy with automatic clearing after configured seconds
   const copyToClipboardWithAutoClear = useCallback(async (text: string, label = 'Password') => {
     await Clipboard.setStringAsync(text);
     try {
@@ -157,7 +237,11 @@ export const VaultProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } catch {}
     showToast(`${label} copied. Clears in ${clipboardClearSeconds}s`, 'success', 3500);
 
-    setTimeout(async () => {
+    if (clipboardTimerRef.current) {
+      clearTimeout(clipboardTimerRef.current);
+    }
+
+    clipboardTimerRef.current = setTimeout(async () => {
       try {
         const current = await Clipboard.getStringAsync();
         if (current === text) {
@@ -188,13 +272,15 @@ export const VaultProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [showToast]);
 
   const deleteEntry = useCallback((id: string) => {
-    const entry = entries.find(e => e.id === id);
-    setEntries(prev => prev.filter(e => e.id !== id));
+    setEntries(prev => {
+      const target = prev.find(e => e.id === id);
+      showToast(`Deleted ${target?.title || 'entry'}`, 'info');
+      return prev.filter(e => e.id !== id);
+    });
     try {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     } catch {}
-    showToast(`Deleted ${entry?.title || 'entry'}`, 'info');
-  }, [entries, showToast]);
+  }, [showToast]);
 
   const toggleFavorite = useCallback((id: string) => {
     try {
@@ -213,6 +299,7 @@ export const VaultProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [showToast]);
 
   const value = useMemo(() => ({
+    isHydrated,
     isOnboarded,
     isLocked,
     entries,
@@ -240,6 +327,7 @@ export const VaultProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     hideToast,
     resetVault,
   }), [
+    isHydrated,
     isOnboarded,
     isLocked,
     entries,

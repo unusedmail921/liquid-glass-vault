@@ -25,7 +25,7 @@ import { VaultEntry } from './src/types';
 
 const MainAppContent: React.FC = () => {
   const { isDark } = useTheme();
-  const { isOnboarded, isLocked, lockVault, securityAudit, entries } = useVault();
+  const { isHydrated, isOnboarded, isLocked, lockVault, securityAudit, entries } = useVault();
 
   const [activeTab, setActiveTab] = useState<TabKey>('vault');
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
@@ -55,6 +55,14 @@ const MainAppContent: React.FC = () => {
   const handleEditFromDetail = (entry: VaultEntry) => {
     handleOpenAdd(entry);
   };
+
+  if (!isHydrated) {
+    return (
+      <GlassBackgroundMesh>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+      </GlassBackgroundMesh>
+    );
+  }
 
   return (
     <GlassBackgroundMesh>
