@@ -19,6 +19,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Fingerprint, Lock, KeyRound } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
+import * as LocalAuthentication from 'expo-local-authentication';
 import { GlassCard } from './GlassCard';
 import { GlassInput } from './GlassInput';
 import { GlassButton } from './GlassButton';
@@ -26,11 +27,12 @@ import { useTheme } from '../../theme/ThemeContext';
 import { useVault } from '../../security/VaultContext';
 
 export const LockScreen: React.FC = () => {
-  const { colors, typography, reduceTransparency, reduceMotion, springConfig } = useTheme();
-  const { unlockVault, biometricsEnabled } = useVault();
+  const { colors, typography, reduceTransparency, reduceMotion } = useTheme();
+  const { unlockVault, biometricsEnabled, showToast } = useVault();
 
   const [passwordInput, setPasswordInput] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [biometricAvailable, setBiometricAvailable] = useState<boolean>(false);
 
   // Pulse animation for biometric button
   const pulseScale = useSharedValue(1);
@@ -108,12 +110,51 @@ export const LockScreen: React.FC = () => {
     }
   };
 
-  const handleBiometricPress = () => {
+  useEffect(() => {
+    (async () => {
+      try {
+        const hasHardware = await LocalAuthentication.hasHardwareAsync();
+        const isEnrolled = await LocalAuthentication.isEnrolledAsync();
+        setBiometricAvailable(hasHardware && isEnrolled);
+      } catch {
+        setBiometricAvailable(false);
+      }
+    })();
+  }, []);
+
+  const handleBiometricPress = async () => {
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     } catch {}
-    // Instant biometrics simulation
-    unlockVault('biometric');
+
+    try {
+      const hasHardware = await LocalAuthentication.hasHardwareAsync();
+      const isEnrolled = await LocalAuthentication.isEnrolledAsync();
+
+      if (!hasHardware || !isEnrolled) {
+        setErrorMessage('No biometrics enrolled on this device. Use master password.');
+        showToast('No biometrics enrolled on this device', 'warning', 2500);
+        triggerShake();
+        return;
+      }
+
+      const result = await LocalAuthentication.authenticateAsync({
+        promptMessage: 'Unlock Liquid Glass Vault',
+        cancelLabel: 'Use Password',
+        disableDeviceFallback: true,
+      });
+
+      if (result.success) {
+        setErrorMessage('');
+        unlockVault('biometric');
+      } else if (result.error !== 'user_cancel' && result.error !== 'system_cancel' && result.error !== 'app_cancel') {
+        setErrorMessage('Biometric authentication failed');
+        triggerShake();
+      }
+    } catch {
+      setErrorMessage('Biometric authentication unavailable');
+      triggerShake();
+    }
   };
 
   return (
@@ -147,8 +188,8 @@ export const LockScreen: React.FC = () => {
               </Text>
             </View>
 
-            {/* Large Biometric Button with Glowing Pulse */}
-            {biometricsEnabled && (
+            {/* Large Biometric Button with Glowing Pulse (only when enrolled on device) */}
+            {biometricsEnabled && biometricAvailable && (
               <View style={styles.biometricSection}>
                 <View style={styles.pulseContainer}>
                   {/* Expanding Ring */}

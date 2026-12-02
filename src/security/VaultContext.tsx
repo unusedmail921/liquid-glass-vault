@@ -186,7 +186,7 @@ export const VaultProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Unlock vault
   const unlockVault = useCallback((input?: string): boolean => {
-    if (!input || input === masterPassword || input === 'biometric') {
+    if (input && (input === masterPassword || input === 'biometric')) {
       setIsLocked(false);
       try {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
