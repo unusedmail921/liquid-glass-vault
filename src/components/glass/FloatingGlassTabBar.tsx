@@ -60,7 +60,7 @@ export const FloatingGlassTabBar: React.FC<FloatingGlassTabBarProps> = ({
   onTabChange,
   badgeCount = 0,
 }) => {
-  const { colors, typography, reduceTransparency, reduceMotion, springConfig, shadows } = useTheme();
+  const { isDark, colors, typography, reduceTransparency, reduceMotion, springConfig, shadows } = useTheme();
   const { width } = useWindowDimensions();
 
   const tabWidth = (Math.min(width - 40, 390) - 12) / TABS.length;
@@ -90,16 +90,22 @@ export const FloatingGlassTabBar: React.FC<FloatingGlassTabBarProps> = ({
     onTabChange(tab);
   };
 
+  const dockBg = reduceTransparency
+    ? colors.solidSurface
+    : isDark
+    ? 'rgba(14, 18, 38, 0.88)'
+    : 'rgba(255, 255, 255, 0.90)';
+
   return (
     <View style={styles.floatingWrapper} pointerEvents="box-none">
       <View
         style={[
           styles.barContainer,
           {
-            backgroundColor: reduceTransparency ? colors.solidSurface : colors.glassOverlay,
+            backgroundColor: dockBg,
             borderColor: reduceTransparency ? colors.solidBorder : colors.glassBorder,
           },
-          shadows.soft,
+          Platform.OS === 'ios' ? shadows.soft : undefined,
         ]}
       >
         {/* BlurView */}

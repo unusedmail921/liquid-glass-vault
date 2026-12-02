@@ -57,7 +57,7 @@ export const FavoriteMiniCard: React.FC<FavoriteMiniCardProps> = ({ entry, onPre
       accessibilityRole="button"
       accessibilityLabel={`Favorite ${entry.title}`}
     >
-      <GlassCard style={styles.card} radius={20} borderHighlight>
+      <GlassCard style={styles.card} contentStyle={styles.cardContent} radius={20} borderHighlight>
         <LinearGradient
           colors={entry.avatarColor}
           start={{ x: 0, y: 0 }}
@@ -91,9 +91,11 @@ const styles = StyleSheet.create({
     width: 124,
   },
   card: {
+    borderRadius: 20,
+  },
+  cardContent: {
     padding: 12,
     alignItems: 'center',
-    borderRadius: 20,
   },
   avatar: {
     width: 42,

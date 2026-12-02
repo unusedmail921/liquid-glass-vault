@@ -39,8 +39,11 @@ export const GlassToast: React.FC = () => {
           translateY.value = -100;
           hideToast();
         } else {
-          translateY.value = withTiming(-100, { duration: 250 }, () => {
-            runOnJS(hideToast)();
+          translateY.value = withTiming(-100, { duration: 250 }, finished => {
+            'worklet';
+            if (finished) {
+              runOnJS(hideToast)();
+            }
           });
         }
       }, toast.duration || 3000);

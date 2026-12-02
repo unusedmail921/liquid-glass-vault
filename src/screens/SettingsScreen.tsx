@@ -133,8 +133,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onLockNow }) => 
             {/* Biometric Toggle */}
             <View style={styles.row}>
               <View style={styles.rowLeft}>
-                <View style={[styles.iconBox, { backgroundColor: colors.accentGlass }]}>
-                  <Fingerprint size={18} color={colors.accent} />
+                <View style={[styles.iconBox, { backgroundColor: colors.accent }]}>
+                  <Fingerprint size={18} color="#FFFFFF" />
                 </View>
                 <View style={styles.rowTextCol}>
                   <Text style={[typography.headline, { color: colors.textPrimary }]}>Biometric Unlock</Text>
@@ -155,8 +155,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onLockNow }) => 
             {/* Auto-Lock Timer Selector */}
             <View style={styles.rowColumn}>
               <View style={styles.rowLeft}>
-                <View style={[styles.iconBox, { backgroundColor: colors.warningGlass }]}>
-                  <Timer size={18} color={colors.warning} />
+                <View style={[styles.iconBox, { backgroundColor: colors.warning }]}>
+                  <Timer size={18} color="#FFFFFF" />
                 </View>
                 <View style={styles.rowTextCol}>
                   <Text style={[typography.headline, { color: colors.textPrimary }]}>Auto-Lock Timeout</Text>
@@ -205,8 +205,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onLockNow }) => 
             {/* Clipboard Auto-Clear Selector */}
             <View style={styles.rowColumn}>
               <View style={styles.rowLeft}>
-                <View style={[styles.iconBox, { backgroundColor: colors.successGlass }]}>
-                  <Clipboard size={18} color={colors.success} />
+                <View style={[styles.iconBox, { backgroundColor: colors.success }]}>
+                  <Clipboard size={18} color="#FFFFFF" />
                 </View>
                 <View style={styles.rowTextCol}>
                   <Text style={[typography.headline, { color: colors.textPrimary }]}>Clipboard Clearing</Text>
@@ -363,8 +363,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onLockNow }) => 
               accessibilityLabel="Export encrypted vault backup"
             >
               <View style={styles.rowLeft}>
-                <View style={[styles.iconBox, { backgroundColor: colors.accentGlass }]}>
-                  <FileDown size={18} color={colors.accent} />
+                <View style={[styles.iconBox, { backgroundColor: colors.accent }]}>
+                  <FileDown size={18} color="#FFFFFF" />
                 </View>
                 <View style={styles.rowTextCol}>
                   <Text style={[typography.headline, { color: colors.textPrimary }]}>Export Encrypted Vault</Text>
@@ -385,8 +385,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onLockNow }) => 
               accessibilityLabel="Lock vault now"
             >
               <View style={styles.rowLeft}>
-                <View style={[styles.iconBox, { backgroundColor: colors.warningGlass }]}>
-                  <Key size={18} color={colors.warning} />
+                <View style={[styles.iconBox, { backgroundColor: colors.warning }]}>
+                  <Key size={18} color="#FFFFFF" />
                 </View>
                 <View style={styles.rowTextCol}>
                   <Text style={[typography.headline, { color: colors.textPrimary }]}>Lock Vault Immediately</Text>
@@ -407,8 +407,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onLockNow }) => 
               accessibilityLabel="Reset vault and restart onboarding"
             >
               <View style={styles.rowLeft}>
-                <View style={[styles.iconBox, { backgroundColor: colors.destructiveGlass }]}>
-                  <RotateCcw size={18} color={colors.destructive} />
+                <View style={[styles.iconBox, { backgroundColor: colors.destructive }]}>
+                  <RotateCcw size={18} color="#FFFFFF" />
                 </View>
                 <View style={styles.rowTextCol}>
                   <Text style={[typography.headline, { color: colors.destructive }]}>

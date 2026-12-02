@@ -12,7 +12,9 @@ import Animated, {
   withSpring,
   interpolate,
   Extrapolation,
+  runOnJS,
 } from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
 import {
   GestureDetector,
   Gesture,
@@ -53,6 +55,20 @@ export const EntryListItem: React.FC<EntryListItemProps> = ({
     .slice(0, 2)
     .toUpperCase();
 
+  const triggerCopy = () => {
+    try {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch {}
+    copyToClipboardWithAutoClear(entry.password, `${entry.title} password`);
+  };
+
+  const triggerDelete = () => {
+    try {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    } catch {}
+    deleteEntry(entry.id);
+  };
+
   // Gesture handling for Swipe Left (Delete) and Swipe Right (Copy)
   const panGesture = Gesture.Pan()
     .activeOffsetX([-15, 15])
@@ -65,9 +81,9 @@ export const EntryListItem: React.FC<EntryListItemProps> = ({
     })
     .onEnd(e => {
       if (e.translationX > 70) {
-        copyToClipboardWithAutoClear(entry.password, `${entry.title} password`);
+        runOnJS(triggerCopy)();
       } else if (e.translationX < -65) {
-        deleteEntry(entry.id);
+        runOnJS(triggerDelete)();
       }
 
       if (reduceMotion) {

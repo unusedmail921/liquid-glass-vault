@@ -106,13 +106,12 @@ export const GlassInput: React.FC<GlassInputProps> = ({
           },
         ]}
       >
-        {/* Frosted glass blur background */}
-        {!reduceTransparency && (
+        {/* Frosted glass blur background (iOS native; Android uses crisp translucent surface) */}
+        {!reduceTransparency && Platform.OS === 'ios' && (
           <BlurView
             intensity={40}
             tint={colors.glassTint}
             style={StyleSheet.absoluteFill}
-            experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
           />
         )}
 

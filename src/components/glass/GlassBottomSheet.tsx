@@ -9,6 +9,7 @@ import {
   Dimensions,
   ViewStyle,
   StyleProp,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -21,6 +22,7 @@ import Animated, {
 import {
   GestureDetector,
   Gesture,
+  GestureHandlerRootView,
 } from 'react-native-gesture-handler';
 import { X } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
@@ -68,8 +70,11 @@ export const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
       translateY.value = SCREEN_HEIGHT;
       onClose();
     } else {
-      translateY.value = withSpring(SCREEN_HEIGHT, springConfig, () => {
-        runOnJS(onClose)();
+      translateY.value = withSpring(SCREEN_HEIGHT, springConfig, finished => {
+        'worklet';
+        if (finished) {
+          runOnJS(onClose)();
+        }
       });
     }
   };
@@ -103,39 +108,42 @@ export const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
       onRequestClose={handleDismiss}
       statusBarTranslucent
     >
-      <View style={styles.overlay}>
-        {/* Backdrop Tint */}
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={handleDismiss}
-          accessibilityRole="button"
-          accessibilityLabel="Close sheet"
+      <GestureHandlerRootView style={styles.modalRoot}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.overlay}
         >
-          <View style={[styles.backdrop, { backgroundColor: 'rgba(0, 0, 0, 0.45)' }]} />
-        </Pressable>
-
-        {/* Floating Sheet with Radius 32 Top Corners */}
-        <GestureDetector gesture={panGesture}>
-          <Animated.View
-            style={[
-              styles.sheetContainer,
-              {
-                maxHeight,
-                backgroundColor: reduceTransparency ? colors.solidSurface : colors.glassOverlay,
-                borderColor: reduceTransparency ? colors.solidBorder : colors.glassBorder,
-              },
-              animatedSheetStyle,
-            ]}
+          {/* Backdrop Tint */}
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={handleDismiss}
+            accessibilityRole="button"
+            accessibilityLabel="Close sheet"
           >
-            {/* Frosted Glass Blur Layer */}
-            {!reduceTransparency && (
-              <BlurView
-                intensity={75}
-                tint={colors.glassTint}
-                style={[StyleSheet.absoluteFill, { borderTopLeftRadius: 32, borderTopRightRadius: 32 }]}
-                experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
-              />
-            )}
+            <View style={[styles.backdrop, { backgroundColor: 'rgba(0, 0, 0, 0.55)' }]} />
+          </Pressable>
+
+          {/* Floating Sheet with Radius 32 Top Corners */}
+          <GestureDetector gesture={panGesture}>
+            <Animated.View
+              style={[
+                styles.sheetContainer,
+                {
+                  maxHeight,
+                  backgroundColor: reduceTransparency ? colors.solidSurface : colors.solidSurface,
+                  borderColor: reduceTransparency ? colors.solidBorder : colors.glassBorder,
+                },
+                animatedSheetStyle,
+              ]}
+            >
+              {/* Frosted Glass Blur Layer */}
+              {!reduceTransparency && Platform.OS === 'ios' && (
+                <BlurView
+                  intensity={75}
+                  tint={colors.glassTint}
+                  style={[StyleSheet.absoluteFill, { borderTopLeftRadius: 32, borderTopRightRadius: 32 }]}
+                />
+              )}
 
             {/* Specular highlight on top edge */}
             {!reduceTransparency && (
@@ -173,12 +181,16 @@ export const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
             <View style={[styles.contentArea, contentStyle]}>{children}</View>
           </Animated.View>
         </GestureDetector>
-      </View>
+        </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   );
 };
 
 const styles = StyleSheet.create({
+  modalRoot: {
+    flex: 1,
+  },
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',

@@ -27,6 +27,7 @@ interface GlassCardProps {
   onLongPress?: () => void;
   interactive?: boolean;
   borderHighlight?: boolean;
+  useNativeBlur?: boolean;
   accessibilityLabel?: string;
   accessibilityRole?: 'button' | 'none';
 }
@@ -43,10 +44,11 @@ export const GlassCard: React.FC<GlassCardProps> = ({
   onLongPress,
   interactive = !!onPress,
   borderHighlight = true,
+  useNativeBlur = Platform.OS === 'ios',
   accessibilityLabel,
   accessibilityRole = onPress ? 'button' : 'none',
 }) => {
-  const { colors, reduceTransparency, reduceMotion, springConfig, shadows } = useTheme();
+  const { isDark, colors, reduceTransparency, reduceMotion, springConfig, shadows } = useTheme();
   const scale = useSharedValue(1);
 
   const blurIntensity = intensity ?? colors.blurIntensity;
@@ -76,21 +78,32 @@ export const GlassCard: React.FC<GlassCardProps> = ({
     transform: [{ scale: scale.value }],
   }));
 
+  const androidGlassFallback = isDark
+    ? 'rgba(22, 26, 48, 0.72)'
+    : 'rgba(255, 255, 255, 0.75)';
+
+  const cardBg = reduceTransparency
+    ? colors.solidSurface
+    : useNativeBlur
+    ? colors.glassOverlay
+    : androidGlassFallback;
+
   const cardContent = (
     <View
       style={[
         styles.container,
         {
           borderRadius: radius,
-          backgroundColor: reduceTransparency ? colors.solidSurface : colors.glassOverlay,
+          backgroundColor: cardBg,
           borderColor: reduceTransparency ? colors.solidBorder : colors.glassBorder,
         },
-        shadows.soft,
+        // Only apply shadow on iOS; Android elevation draws a grey box inside translucent views
+        Platform.OS === 'ios' ? shadows.soft : undefined,
         style,
       ]}
     >
-      {/* Frosted Blur Layer */}
-      {!reduceTransparency && (
+      {/* Native Frosted Blur Layer (iOS, or when explicitly enabled) */}
+      {!reduceTransparency && useNativeBlur && (
         <BlurView
           intensity={blurIntensity}
           tint={colors.glassTint}
@@ -99,20 +112,18 @@ export const GlassCard: React.FC<GlassCardProps> = ({
         />
       )}
 
-      {/* Top-Left Specular Light Catch Highlight */}
+      {/* Top-Left Specular Liquid Glass Sheen */}
       {borderHighlight && !reduceTransparency && (
         <LinearGradient
-          colors={[colors.glassBorderHighlight, 'transparent']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0.6, y: 0.6 }}
-          pointerEvents="none"
-          style={[
-            styles.specularHighlight,
-            {
-              borderRadius: radius,
-              borderTopLeftRadius: radius,
-            },
+          colors={[
+            isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.55)',
+            isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(255, 255, 255, 0.12)',
+            'transparent',
           ]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0.85, y: 0.85 }}
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { borderRadius: radius }]}
         />
       )}
 
@@ -150,13 +161,5 @@ const styles = StyleSheet.create({
     padding: 16,
     position: 'relative',
     zIndex: 1,
-  },
-  specularHighlight: {
-    ...StyleSheet.absoluteFill,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-    borderTopColor: 'rgba(255, 255, 255, 0.45)',
-    borderLeftColor: 'rgba(255, 255, 255, 0.35)',
-    opacity: 0.9,
   },
 });

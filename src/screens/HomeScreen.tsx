@@ -7,7 +7,7 @@ import {
   Pressable,
   Platform,
 } from 'react-native';
-import { Plus, Search, Star, ShieldCheck, KeyRound, CreditCard, FileText } from 'lucide-react-native';
+import { Plus, Search, Star, ShieldCheck, KeyRound, CreditCard, FileText, Lock } from 'lucide-react-native';
 import Animated, {
   useSharedValue,
   useAnimatedScrollHandler,
@@ -98,15 +98,26 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         title="Passwords"
         scrollY={scrollY}
         rightAction={
-          <Pressable
-            onPress={handleOpenAdd}
-            style={[styles.addCircleBtn, { backgroundColor: colors.accentGlass, borderColor: colors.accent }]}
-            accessibilityRole="button"
-            accessibilityLabel="Add new credential"
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <Plus size={20} color="#FFFFFF" strokeWidth={2.5} />
-          </Pressable>
+          <View style={styles.headerActions}>
+            <Pressable
+              onPress={onLockVault}
+              style={[styles.lockCircleBtn, { backgroundColor: colors.pillBackground, borderColor: colors.glassBorder }]}
+              accessibilityRole="button"
+              accessibilityLabel="Lock vault"
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <Lock size={17} color={colors.textPrimary} strokeWidth={2.2} />
+            </Pressable>
+            <Pressable
+              onPress={handleOpenAdd}
+              style={[styles.addCircleBtn, { backgroundColor: colors.accent, borderColor: 'rgba(255,255,255,0.35)' }]}
+              accessibilityRole="button"
+              accessibilityLabel="Add new credential"
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <Plus size={20} color="#FFFFFF" strokeWidth={2.5} />
+            </Pressable>
+          </View>
         }
       />
 
@@ -253,22 +264,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           )}
         </View>
       </AnimatedScrollView>
-
-      {/* Floating Action Button */}
-      <Pressable
-        onPress={handleOpenAdd}
-        style={[
-          styles.fab,
-          {
-            backgroundColor: colors.accent,
-          },
-          shadows.accentGlow,
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel="Add new password"
-      >
-        <Plus size={26} color="#FFFFFF" strokeWidth={2.5} />
-      </Pressable>
     </View>
   );
 };
@@ -283,6 +278,19 @@ const styles = StyleSheet.create({
   },
   largeTitleArea: {
     paddingBottom: 16,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  lockCircleBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
   },
   addCircleBtn: {
     width: 38,

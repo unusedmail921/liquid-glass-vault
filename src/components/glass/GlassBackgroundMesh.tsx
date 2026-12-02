@@ -214,8 +214,7 @@ const styles = StyleSheet.create({
   blob: {
     position: 'absolute',
     borderRadius: 9999,
-    opacity: 0.45,
-    filter: 'blur(75px)', // for web or modern renderer
+    opacity: 0.35,
   },
   blobTopLeft: {
     width: SCREEN_WIDTH * 0.75,

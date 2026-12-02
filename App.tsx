@@ -25,12 +25,14 @@ import { VaultEntry } from './src/types';
 
 const MainAppContent: React.FC = () => {
   const { isDark } = useTheme();
-  const { isOnboarded, isLocked, lockVault, securityAudit } = useVault();
+  const { isOnboarded, isLocked, lockVault, securityAudit, entries } = useVault();
 
   const [activeTab, setActiveTab] = useState<TabKey>('vault');
-  const [selectedEntry, setSelectedEntry] = useState<VaultEntry | null>(null);
+  const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
   const [entryToEdit, setEntryToEdit] = useState<VaultEntry | null>(null);
+
+  const selectedEntry = selectedEntryId ? entries.find(e => e.id === selectedEntryId) ?? null : null;
 
   const handleOpenAdd = (entry?: VaultEntry | null) => {
     setEntryToEdit(entry || null);
@@ -43,11 +45,11 @@ const MainAppContent: React.FC = () => {
   };
 
   const handleSelectEntry = (entry: VaultEntry) => {
-    setSelectedEntry(entry);
+    setSelectedEntryId(entry.id);
   };
 
   const handleBackFromDetail = () => {
-    setSelectedEntry(null);
+    setSelectedEntryId(null);
   };
 
   const handleEditFromDetail = (entry: VaultEntry) => {

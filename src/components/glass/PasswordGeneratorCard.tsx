@@ -10,6 +10,7 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
   withSpring,
+  withSequence,
   Easing,
 } from 'react-native-reanimated';
 import { RefreshCw, Copy, Minus, Plus, ShieldCheck } from 'lucide-react-native';
@@ -56,9 +57,10 @@ export const PasswordGeneratorCard: React.FC<PasswordGeneratorCardProps> = ({
     if (!reduceMotion) {
       spinAnim.value = 0;
       spinAnim.value = withTiming(360, { duration: 400, easing: Easing.out(Easing.cubic) });
-      cardScale.value = withSpring(1.02, springConfig, () => {
-        cardScale.value = withSpring(1, springConfig);
-      });
+      cardScale.value = withSequence(
+        withSpring(1.02, springConfig),
+        withSpring(1, springConfig)
+      );
     }
   };
 

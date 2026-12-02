@@ -73,7 +73,7 @@ export const SecurityReportScreen: React.FC<SecurityReportScreenProps> = ({ onSe
         </View>
 
         {/* Overall Security Health Score Card */}
-        <GlassCard style={styles.scoreCard} radius={32} borderHighlight>
+        <GlassCard style={styles.scoreCard} contentStyle={styles.scoreCardContent} radius={32} borderHighlight>
           <View style={styles.scoreCircleWrapper}>
             <View
               style={[
@@ -105,7 +105,7 @@ export const SecurityReportScreen: React.FC<SecurityReportScreenProps> = ({ onSe
         {/* 4-Grid Breakdown Cards */}
         <View style={styles.gridRow}>
           {/* Weak Passwords */}
-          <GlassCard style={styles.gridCard} radius={20}>
+          <GlassCard style={styles.gridCard} contentStyle={styles.gridCardContent} radius={20}>
             <View style={[styles.gridIconWrap, { backgroundColor: colors.destructiveGlass }]}>
               <AlertTriangle size={18} color={colors.destructive} />
             </View>
@@ -116,7 +116,7 @@ export const SecurityReportScreen: React.FC<SecurityReportScreenProps> = ({ onSe
           </GlassCard>
 
           {/* Reused Passwords */}
-          <GlassCard style={styles.gridCard} radius={20}>
+          <GlassCard style={styles.gridCard} contentStyle={styles.gridCardContent} radius={20}>
             <View style={[styles.gridIconWrap, { backgroundColor: colors.warningGlass }]}>
               <RefreshCw size={18} color={colors.warning} />
             </View>
@@ -129,7 +129,7 @@ export const SecurityReportScreen: React.FC<SecurityReportScreenProps> = ({ onSe
 
         <View style={styles.gridRow}>
           {/* Old Passwords */}
-          <GlassCard style={styles.gridCard} radius={20}>
+          <GlassCard style={styles.gridCard} contentStyle={styles.gridCardContent} radius={20}>
             <View style={[styles.gridIconWrap, { backgroundColor: colors.accentGlass }]}>
               <KeyRound size={18} color={colors.accent} />
             </View>
@@ -140,7 +140,7 @@ export const SecurityReportScreen: React.FC<SecurityReportScreenProps> = ({ onSe
           </GlassCard>
 
           {/* Missing 2FA */}
-          <GlassCard style={styles.gridCard} radius={20}>
+          <GlassCard style={styles.gridCard} contentStyle={styles.gridCardContent} radius={20}>
             <View style={[styles.gridIconWrap, { backgroundColor: colors.pillBackground }]}>
               <ShieldCheck size={18} color={colors.textSecondary} />
             </View>
@@ -230,9 +230,11 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   scoreCard: {
+    marginBottom: 16,
+  },
+  scoreCardContent: {
     padding: 24,
     alignItems: 'center',
-    marginBottom: 16,
   },
   scoreCircleWrapper: {
     marginVertical: 12,
@@ -266,6 +268,8 @@ const styles = StyleSheet.create({
   gridCard: {
     flex: 1,
     marginHorizontal: 4,
+  },
+  gridCardContent: {
     padding: 16,
     alignItems: 'center',
   },
