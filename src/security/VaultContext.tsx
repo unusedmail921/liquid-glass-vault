@@ -60,7 +60,7 @@ const VaultContext = createContext<VaultContextType | null>(null);
 export const VaultProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isHydrated, setIsHydrated] = useState<boolean>(false);
   const [isOnboarded, setIsOnboarded] = useState<boolean>(true);
-  const [isLocked, setIsLocked] = useState<boolean>(false);
+  const [isLocked, setIsLocked] = useState<boolean>(true);
   const [masterPassword, setMasterPassword] = useState<string>('LiquidGlass2024!');
   const [biometricsEnabled, setBiometricsEnabled] = useState<boolean>(true);
   const [autoLockMinutes, setAutoLockMinutes] = useState<number>(5);
